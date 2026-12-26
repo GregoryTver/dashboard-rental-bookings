@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Прокат · Панель бронирований</title>
+<style>
+  :root{
+    --bg:#f3f5f8;
+    --card:#ffffff;
+    --text:#1e293b;
+    --muted:#64748b;
+    --border:#e2e8f0;
+    --accent:#0d9488;
+    --accent-dark:#0f766e;
+    --accent-soft:#f0fdfa;
+    --accent-border:#99f6e4;
+    --danger:#b91c1c;
+    --ok:#047857;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{margin:0}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font:14px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .container{max-width:1180px;margin:0 auto;padding:28px 20px 56px}
+  .app-header{margin-bottom:20px}
+  .app-header h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+  .app-header .sub{margin:4px 0 0;color:var(--muted);font-size:13.5px}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:18px 20px;
+    box-shadow:0 1px 2px rgba(15,23,42,.05);
+  }
+  section.card{margin-top:18px}
+
+  /* ── Кнопки ─────────────────────────────── */
+  .btn{
+    font:inherit;font-weight:600;border-radius:10px;cursor:pointer;
+    padding:9px 16px;border:1px solid transparent;white-space:nowrap;
+    transition:background .15s ease,border-color .15s ease;
+  }
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:var(--accent-dark)}
+  .btn-ghost{background:#fff;color:#334155;border-color:var(--border)}
+  .btn-ghost:hover{background:#f8fafc}
+  .btn-sm{padding:6px 12px;font-size:13px}
+  .btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+  /* ── Блок загрузки ──────────────────────── */
+  .load-card{margin-top:0}
+  .load-state{display:flex;align-items:flex-start;gap:16px}
+  .load-icon{
+    flex:none;width:42px;height:42px;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:20px;font-weight:700;
+    background:#f1f5f9;color:var(--muted);border:1px solid var(--border);
+  }
+  .load-icon.ok{background:var(--accent-soft);color:var(--ok);border-color:var(--accent-border)}
+  .load-icon.err{background:#fef2f2;color:var(--danger);border-color:#fecaca}
+  .load-text{flex:1;min-width:0}
+  .load-title{font-weight:700;font-size:15px}
+  .load-title.err-text{color:var(--danger)}
+  .load-hint{color:var(--muted);font-size:13px;margin-top:3px}
+  .err-list{margin:8px 0 0;padding-left:18px;color:#7f1d1d;font-size:13px}
+  .err-list li{margin-bottom:3px}
+  .err-more{color:var(--danger);font-weight:600;font-size:13px;margin-top:6px}
+  .load-state .btn{margin-left:auto;flex:none}
+  .load-card.dragover{border-color:var(--accent);background:var(--accent-soft)}
+
+  /* ── Фильтры ────────────────────────────── */
+  fieldset{border:none;margin:0;padding:0;min-width:0}
+  fieldset:disabled{opacity:.55}
+  fieldset:disabled .btn{cursor:not-allowed}
+  .filters-card legend,.f-legend{font-weight:700;font-size:15px}
+  .legend-hint{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:8px}
+  .filters-row{display:flex;flex-wrap:wrap;gap:14px 18px;margin-top:14px;align-items:flex-end}
+  .f-field{display:flex;flex-direction:column;gap:5px;min-width:170px}
+  .f-label{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+  .dates{display:flex;align-items:center;gap:8px}
+  .dates .dash{color:var(--muted)}
+  input[type="date"]{
+    font:inherit;color:var(--text);background:#fff;
+    border:1px solid var(--border);border-radius:10px;padding:8px 10px;
+    max-width:160px;
+  }
+  .f-actions{margin-left:auto}
+  .filter-meta{margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .count-chip{
+    display:inline-block;background:var(--accent-soft);border:1px solid var(--accent-border);
+    color:var(--accent-dark);border-radius:999px;padding:4px 14px;font-weight:700;font-size:13px;
+  }
+  .count-sub{color:var(--muted);font-size:12.5px}
+
+  /* ── Мультиселект ───────────────────────── */
+  .ms{position:relative}
+  .ms-btn{
+    width:100%;text-align:left;font:inherit;color:var(--text);background:#fff;
+    border:1px solid var(--border);border-radius:10px;padding:8px 12px;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;
+  }
+  .ms-btn:hover{background:#f8fafc}
+  .ms-caret{color:var(--muted);font-size:11px}
+  .ms-panel{
+    position:absolute;z-index:40;top:calc(100% + 6px);left:0;min-width:100%;
+    background:#fff;border:1px solid var(--border);border-radius:12px;
+    box-shadow:0 10px 28px rgba(15,23,42,.12);padding:6px;max-height:262px;overflow:auto;
+  }
+  .ms-opt{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}
+  .ms-opt:hover{background:#f1f5f9}
+  .ms-opt input{accent-color:var(--accent);margin:0}
+  .ms-count{margin-left:auto;color:var(--muted);font-size:12px}
+
+  /* ── Пустой отбор ───────────────────────── */
+  .empty-banner{
+    margin-top:18px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;
+    border-radius:12px;padding:12px 16px;font-size:13.5px;
+  }
+  .empty-banner b{font-weight:700}
+
+  /* ── Показатели ─────────────────────────── */
+  .kpi-grid{
+    margin-top:18px;display:grid;gap:14px;
+    grid-template-columns:repeat(auto-fit,minmax(215px,1fr));
+  }
+  .kpi{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+  .kpi-label{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+  .kpi-value{font-size:27px;font-weight:750;letter-spacing:-.01em;margin-top:6px;font-variant-numeric:tabular-nums}
+  .kpi-sub{font-size:12px;color:var(--muted);margin-top:5px}
+  .kpi-accent{background:linear-gradient(180deg,var(--accent-soft),#fff);border-color:var(--accent-border)}
+  .kpi-accent .kpi-value{color:var(--accent-dark)}
+
+  /* ── Секции ─────────────────────────────── */
+  .sec-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .sec-head h2{margin:0;font-size:16px;font-weight:700}
+  .sec-hint{color:var(--muted);font-size:12.5px}
+  .empty-hint{
+    color:var(--muted);font-size:13.5px;background:#f8fafc;border:1px dashed var(--border);
+    border-radius:10px;padding:22px 16px;text-align:center;
+  }
+
+  /* ── График ─────────────────────────────── */
+  .chart-scroll{overflow-x:auto;padding-bottom:4px}
+  .chart-scroll svg{display:block}
+  .bar{fill:var(--accent)}
+  .bar.zero{fill:#cbd5e1}
+  .bar:hover{fill:var(--accent-dark)}
+  .bar-label{font-size:10px;fill:#334155}
+  .axis-label{font-size:10.5px;fill:#94a3b8}
+  .grid-line{stroke:#e8edf2;stroke-width:1}
+
+  /* ── Инвентарь ──────────────────────────── */
+  .inv-scroll{overflow-x:auto}
+  .inv-table{min-width:560px}
+  .inv-row,.inv-head{
+    display:grid;align-items:center;gap:14px;
+    grid-template-columns:minmax(120px,170px) minmax(130px,1fr) minmax(110px,140px) minmax(120px,150px);
+    padding:9px 4px;
+  }
+  .inv-head{font-size:12px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--border)}
+  .inv-row{border-bottom:1px solid #eef2f6}
+  .inv-row:last-child{border-bottom:none}
+  .inv-name{font-weight:600}
+  .inv-bar-track{background:#f1f5f9;border-radius:999px;height:10px;overflow:hidden}
+  .inv-bar{height:100%;background:var(--accent);border-radius:999px}
+  .inv-count,.inv-net{text-align:right;font-variant-numeric:tabular-nums}
+  .inv-net{font-weight:700}
+
+  /* ── Таблица ────────────────────────────── */
+  .table-wrap{max-height:480px;overflow:auto;border:1px solid var(--border);border-radius:10px}
+  table{border-collapse:separate;border-spacing:0;width:100%;min-width:1020px}
+  thead th{
+    position:sticky;top:0;z-index:2;background:#f8fafc;
+    font-size:12px;font-weight:600;color:var(--muted);text-align:left;
+    padding:9px 10px;border-bottom:1px solid var(--border);white-space:nowrap;
+  }
+  td{padding:8px 10px;border-bottom:1px solid #eef2f6;vertical-align:top;font-size:13.5px}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover td{background:#f8fafc}
+  .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .nowrap{white-space:nowrap}
+  .mono{font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;font-size:12.5px}
+  .muted{color:var(--muted)}
+  .strong{font-weight:650}
+  .comment{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#475569}
+  .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;white-space:nowrap;border:1px solid transparent}
+  .st-paid{background:#ecfdf5;color:#047857;border-color:#a7f3d0}
+  .st-partially_refunded{background:#fffbeb;color:#b45309;border-color:#fde68a}
+  .st-refunded{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+  .st-cancelled{background:#f1f5f9;color:#475569;border-color:#e2e8f0}
+  .st-pending{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+
+  /* ── Пагинация ──────────────────────────── */
+  .pager{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:14px}
+  .pager label{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:8px}
+  .pager select{font:inherit;border:1px solid var(--border);border-radius:8px;padding:5px 8px;background:#fff;color:var(--text)}
+  .pager-nav{margin-left:auto;display:flex;align-items:center;gap:12px}
+  #pgInfo{color:var(--muted);font-size:13px}
+
+  .app-footer{margin-top:26px;color:var(--muted);font-size:12.5px;text-align:center}
+
+  /* ── Скачивание ─────────────────────────── */
+  fieldset:disabled .dl-item{cursor:not-allowed;color:var(--muted);background:#f8fafc}
+  fieldset:disabled .dl-item:hover{border-color:var(--border);background:#f8fafc}
+  .dl-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));margin-top:4px}
+  .dl-item{
+    display:flex;flex-direction:column;gap:4px;text-align:left;font:inherit;color:var(--text);
+    background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px;cursor:pointer;
+    transition:border-color .15s ease,background .15s ease;
+  }
+  .dl-item:hover{border-color:var(--accent);background:var(--accent-soft)}
+  .dl-name{font-weight:700}
+  .dl-file{font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;font-size:12px;color:var(--accent-dark)}
+  .dl-desc{font-size:12px;color:var(--muted)}
+  .dl-hint{margin-top:10px;font-size:12.5px;color:var(--muted)}
+
+  /* ── Узкие экраны ───────────────────────── */
+  @media (max-width:760px){
+    .container{padding:18px 12px 40px}
+    .load-state{flex-wrap:wrap}
+    .load-state .btn{margin-left:0}
+    .f-field{min-width:100%}
+    .f-actions{margin-left:0}
+    input[type="date"]{max-width:none;flex:1}
+    .kpi-value{font-size:24px}
+    .pager-nav{margin-left:0}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="app-header">
+    <h1>Прокат инвентаря · Бронирования</h1>
+    <p class="sub">Ноябрьская выгрузка по трём точкам. Расчёты — по дате проката, всё выполняется локально в браузере.</p>
+  </header>
+
+  <!-- Блок загрузки файла -->
+  <section class="card load-card" id="loadCard">
+    <input type="file" id="fileInput" accept=".csv,text/csv" hidden>
+
+    <div class="load-state" id="loadIdle">
+      <div class="load-icon">CSV</div>
+      <div class="load-text">
+        <div class="load-title">Загрузите CSV-выгрузку бронирований</div>
+        <div class="load-hint">Файл выбирается с диска и обрабатывается локально. Нужны столбцы: id, date, rental_point, activity, channel, status, quantity, amount, refund_amount, comment; кодировка UTF-8, разделитель — запятая.</div>
+      </div>
+      <button class="btn btn-primary" id="btnPick1" type="button">Выбрать файл</button>
+    </div>
+
+    <div class="load-state" id="loadOk" hidden>
+      <div class="load-icon ok">✓</div>
+      <div class="load-text">
+        <div class="load-title" id="okTitle">Файл загружен</div>
+        <div class="load-hint" id="okMeta">—</div>
+      </div>
+      <button class="btn btn-ghost" id="btnPick2" type="button">Выбрать другой файл</button>
+    </div>
+
+    <div class="load-state" id="loadErr" hidden>
+      <div class="load-icon err">!</div>
+      <div class="load-text">
+        <div class="load-title err-text">Файл не загружен — исправьте причину и выберите файл снова</div>
+        <ul class="err-list" id="errList"></ul>
+        <div class="err-more" id="errMore" hidden></div>
+        <div class="load-hint">Предыдущие результаты скрыты до загрузки корректного файла.</div>
+      </div>
+      <button class="btn btn-ghost" id="btnPick3" type="button">Выбрать другой файл</button>
+    </div>
+  </section>
+
+  <!-- Фильтры -->
+  <section class="card filters-card" style="margin-top:18px">
+    <fieldset id="filtersFs" disabled>
+      <div class="f-legend">Фильтры<span class="legend-hint">условия действуют одновременно · границы периода включены · пустой фильтр = все значения</span></div>
+      <div class="filters-row">
+        <div class="f-field">
+          <span class="f-label">Даты проката, с — по</span>
+          <div class="dates">
+            <input type="date" id="dateFrom" aria-label="Дата начала периода">
+            <span class="dash">—</span>
+            <input type="date" id="dateTo" aria-label="Дата конца периода">
+          </div>
+        </div>
+
+        <div class="f-field">
+          <span class="f-label">Точка выдачи</span>
+          <div class="ms" id="msPoints">
+            <button type="button" class="ms-btn"><span class="ms-label">Все точки</span><span class="ms-caret">▼</span></button>
+            <div class="ms-panel" hidden></div>
+          </div>
+        </div>
+
+        <div class="f-field">
+          <span class="f-label">Инвентарь</span>
+          <div class="ms" id="msActs">
+            <button type="button" class="ms-btn"><span class="ms-label">Все виды</span><span class="ms-caret">▼</span></button>
+            <div class="ms-panel" hidden></div>
+          </div>
+        </div>
+
+        <div class="f-field">
+          <span class="f-label">Статус</span>
+          <div class="ms" id="msStatus">
+            <button type="button" class="ms-btn"><span class="ms-label">Все статусы</span><span class="ms-caret">▼</span></button>
+            <div class="ms-panel" hidden></div>
+          </div>
+        </div>
+
+        <div class="f-actions">
+          <button class="btn btn-ghost" id="btnReset" type="button" title="Вернуть все фильтры к «все значения»">Сбросить</button>
+        </div>
+      </div>
+      <div class="filter-meta">
+        <span class="count-chip" id="filterCount">В отборе: —</span>
+        <span class="count-sub" id="filterCountSub"></span>
+      </div>
+    </fieldset>
+  </section>
+
+  <!-- Сообщение о пустом отборе -->
+  <div class="empty-banner" id="emptyBanner" hidden>
+    <b>По выбранным фильтрам ничего не найдено.</b> Ослабьте условия или нажмите «Сбросить» — фильтры вернутся к «все значения». Показатели ниже показаны нулями.
+  </div>
+
+  <!-- Четыре показателя -->
+  <div class="kpi-grid" id="kpiGrid" hidden>
+    <div class="kpi">
+      <div class="kpi-label">Брони в отборе</div>
+      <div class="kpi-value" id="kpiTotal">0</div>
+      <div class="kpi-sub">включая отмены и ожидания оплаты</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Брони с оплатой</div>
+      <div class="kpi-value" id="kpiPaid">0</div>
+      <div class="kpi-sub">остаток после возвратов больше нуля</div>
+    </div>
+    <div class="kpi kpi-accent">
+      <div class="kpi-label">Чистая выручка</div>
+      <div class="kpi-value" id="kpiNet">0 ₽</div>
+      <div class="kpi-sub" id="kpiNetSub">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Возвраты</div>
+      <div class="kpi-value" id="kpiRefund">0 ₽</div>
+      <div class="kpi-sub">сумма возвратов по броням отбора</div>
+    </div>
+  </div>
+  <div class="empty-hint" id="phKpi" hidden>Загрузите CSV-файл, чтобы увидеть показатели.</div>
+
+  <!-- График по дням -->
+  <section class="card">
+    <div class="sec-head"><h2>Чистая выручка по дням</h2><span class="sec-hint">по дате проката, ₽ · точная сумма подписана у каждой даты</span></div>
+    <div class="chart-scroll" id="chart"><div class="empty-hint">Загрузите CSV-файл, чтобы построить график.</div></div>
+  </section>
+
+  <!-- Разбивка по инвентарю -->
+  <section class="card">
+    <div class="sec-head"><h2>Инвентарь в отборе</h2><span class="sec-hint">брони с оплатой и чистая выручка · отсортировано по выручке</span></div>
+    <div class="inv-scroll" id="inventory"><div class="empty-hint">Загрузите CSV-файл, чтобы увидеть разбивку.</div></div>
+  </section>
+
+  <!-- Таблица бронирований -->
+  <section class="card">
+    <div class="sec-head"><h2>Бронирования</h2><span class="sec-hint" id="tableMeta">исходный порядок файла</span></div>
+    <div id="tableArea"><div class="empty-hint">Загрузите CSV-файл, чтобы увидеть бронирования.</div></div>
+    <div class="pager" id="pager" hidden>
+      <label>Строк на странице
+        <select id="pageSize">
+          <option>10</option><option selected>25</option><option>50</option><option>100</option>
+        </select>
+      </label>
+      <div class="pager-nav">
+        <button class="btn btn-ghost btn-sm" id="pgPrev" type="button">‹ Назад</button>
+        <span id="pgInfo">Страница 1 из 1</span>
+        <button class="btn btn-ghost btn-sm" id="pgNext" type="button">Вперёд ›</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Скачивание данных по текущему отбору -->
+  <section class="card">
+    <div class="sec-head"><h2>Скачать данные</h2><span class="sec-hint">по текущему отбору · выгружается весь отбор, включая другие страницы таблицы · коды точек и инвентаря — как в исходнике</span></div>
+    <fieldset id="downloadFs" disabled>
+      <div class="dl-grid">
+        <button class="dl-item" id="dlBookings" type="button">
+          <span class="dl-name">Брони</span>
+          <span class="dl-file">bookings-selection.csv</span>
+          <span class="dl-desc">Все исходные столбцы и все строки отбора в исходном порядке — сверка отдельных броней с администратором.</span>
+        </button>
+        <button class="dl-item" id="dlDaily" type="button">
+          <span class="dl-name">Выручка по дням</span>
+          <span class="dl-file">revenue-by-day.csv</span>
+          <span class="dl-desc">Строка на каждую дату проката из отбора, даты по возрастанию — еженедельная сводка.</span>
+        </button>
+        <button class="dl-item" id="dlPoint" type="button">
+          <span class="dl-name">Точки и инвентарь</span>
+          <span class="dl-file">revenue-by-point-and-activity.csv</span>
+          <span class="dl-desc">Показатели по каждой паре «точка × инвентарь» из отбора, сортировка по кодам — сравнение загрузки точек.</span>
+        </button>
+        <button class="dl-item" id="dlRefunds" type="button">
+          <span class="dl-name">Возвраты</span>
+          <span class="dl-file">refunds.csv</span>
+          <span class="dl-desc">Полные записи отбора, где возврат больше нуля: и полные, и частичные — сверка с бухгалтерией.</span>
+        </button>
+      </div>
+      <div class="dl-hint" id="dlHint">Действия станут доступны после загрузки корректного файла.</div>
+    </fieldset>
+  </section>
+
+  <footer class="app-footer">
+    Файл обрабатывается в браузере — данные не отправляются в интернет.<br>
+    Деньги относятся к дате проката, а не к дате платежа или возврата.
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ── Справочники и подписи ─────────────────────────────────────────── */
+
+var POINT_LABELS={ice_center:'Ледовый центр',forest_base:'Лесная база',north_slope:'Северный склон'};
+var ACT_LABELS={ski:'Лыжи',skate:'Коньки',snowboard:'Сноуборды',tube:'Тюбинги'};
+var STATUS_LABELS={paid:'Оплачено',partially_refunded:'Частичный возврат',refunded:'Полный возврат',cancelled:'Отменено',pending:'Ожидает оплаты'};
+var CHANNEL_LABELS={site:'Сайт',desk:'Стойка',phone:'Телефон'};
+var ACT_ORDER=['ski','skate','snowboard','tube'];
+var STATUS_ORDER=['paid','partially_refunded','refunded','cancelled','pending'];
+var REQUIRED=['id','date','rental_point','activity','channel','status','quantity','amount','refund_amount','comment'];
+
+/* ── Утилиты ───────────────────────────────────────────────────────── */
+
+function byId(id){return document.getElementById(id);}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function plural(n,one,few,many){var a=n%10,b=n%100;if(a===1&&b!==11)return one;if(a>=2&&a<=4&&(b<12||b>14))return few;return many;}
+function fmtNum(n){return Number(n||0).toLocaleString('ru-RU');}
+function fmtRub(n){return fmtNum(n)+' ₽';}
+function fmtDateRu(iso){if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||''))return iso||'—';var p=iso.split('-');return p[2]+'.'+p[1]+'.'+p[0];}
+function fmtDateShort(iso){var p=(iso||'').split('-');return p[2]+'.'+p[1];}
+function toInt(s){return /^\d+$/.test(s)?Number(s):null;}
+function trimNum(x){var r=Math.round(x*100)/100;return String(r).replace('.',',');}
+function fmtShort(v){if(v>=1e6)return trimNum(v/1e6)+' млн';if(v>=1e3)return trimNum(v/1e3)+' тыс.';return String(Math.round(v));}
+function niceMax(v){if(v<=0)return 1;var p=Math.pow(10,Math.floor(Math.log10(v))),m=v/p;var n=m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10;return n*p;}
+function label(obj,v){return obj[v]||v;}
+function preloadHint(text){return '<div class="empty-hint">'+escapeHtml(text)+'</div>';}
+
+/* ── Состояние ─────────────────────────────────────────────────────── */
+
+var state=null;              /* {name, rows[], minDate, maxDate} */
+var filters={from:'',to:'',points:new Set(),acts:new Set(),statuses:new Set()};
+var pageState={page:1,size:25};
+
+/* ── Разбор CSV (RFC 4180: кавычки, запятые внутри кавычек) ────────── */
+
+function parseCsvText(text){
+  if(text.charCodeAt(0)===0xFEFF)text=text.slice(1); /* BOM */
+  var rows=[],row=[],field='',inQ=false,line=1,rowLine=1;
+  for(var i=0;i<text.length;i++){
+    var c=text[i];
+    if(inQ){
+      if(c==='"'){
+        if(text[i+1]==='"'){field+='"';i++;}
+        else inQ=false;
+      }else{
+        if(c==='\n')line++;
+        field+=c;
+      }
+    }else{
+      if(c==='"')inQ=true;
+      else if(c===','){row.push(field);field='';}
+      else if(c==='\n'){row.push(field);rows.push({cells:row,line:rowLine});row=[];field='';line++;rowLine=line;}
+      else if(c==='\r'){/* \r\n и одиночные \r игнорируем */}
+      else field+=c;
+    }
+  }
+  if(field!==''||row.length>0){row.push(field);rows.push({cells:row,line:rowLine});}
+  return rows;
+}
+
+function isValidISODate(s){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;
+  var p=s.split('-'),y=+p[0],m=+p[1],d=+p[2];
+  if(m<1||m>12||d<1||d>31)return false;
+  var dt=new Date(Date.UTC(y,m-1,d));
+  return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d;
+}
+
+/* Разбор + проверки целостности. Ошибка = файл целиком не принимается. */
+function validateAndParse(text){
+  if(text.indexOf('\uFFFD')!==-1)
+    return{errors:['Обнаружены повреждённые символы: похоже, файл сохранён не в UTF-8 (Excel по умолчанию пишет CSV в кодировке Windows-1251). Пересохраните выгрузку в UTF-8.'],totalErrors:1,rows:[]};
+
+  var parsed;
+  try{parsed=parseCsvText(text);}
+  catch(e){return{errors:['Не удалось разобрать CSV: '+e.message],totalErrors:1,rows:[]};}
+
+  if(parsed.length===0)return{errors:['Файл пуст — нет даже строки заголовка.'],totalErrors:1,rows:[]};
+
+  var header=parsed[0].cells.map(function(h){return h.trim();});
+  if(header.length===1)
+    return{errors:['Заголовок состоит из одного столбца — похоже, разделитель не запятая. Нужен CSV с запятой и 10 столбцами выгрузки.'],totalErrors:1,rows:[]};
+
+  var shown=[],total=0;
+  function add(msg){total++;if(shown.length<8)shown.push(msg);}
+
+  var missing=REQUIRED.filter(function(c){return header.indexOf(c)===-1;});
+  var extra=header.filter(function(c){return REQUIRED.indexOf(c)===-1;});
+  if(missing.length){add('Отсутствуют столбцы: '+missing.join(', ')+'.' );return{errors:shown,totalErrors:total,rows:[]};}
+  if(extra.length){add('Лишние столбцы: '+extra.join(', ')+'. Ожидается ровно 10 столбцов выгрузки.');return{errors:shown,totalErrors:total,rows:[]};}
+
+  var idx={};REQUIRED.forEach(function(c){idx[c]=header.indexOf(c);});
+  var rows=[],seen={},seenCount=0;
+  for(var i=1;i<parsed.length;i++){
+    var cells=parsed[i].cells,fileLine=parsed[i].line;
+    var allEmpty=true;
+    for(var k=0;k<cells.length;k++){if(cells[k].trim()!==''){allEmpty=false;break;}}
+    if(allEmpty)continue;
+
+    function get(n){var v=cells[idx[n]];return v===undefined?'':v.trim();}
+    var id=get('id'),date=get('date'),status=get('status');
+    var amount=toInt(get('amount')),refund=toInt(get('refund_amount'));
+    var where='строка '+fileLine+' файла';
+
+    if(!id)add(where+': пустой id.');
+    else if(seen[id])add(where+': повтор ID «'+id+'» — номера броней должны быть уникальными.');
+    if(id&&id.length<=64)seen[id]=1;
+
+    if(!isValidISODate(date))add(where+': некорректная дата «'+date+'» — ожидается ГГГГ-ММ-ДД.');
+    if(!STATUS_LABELS[status])add(where+': неизвестный статус «'+status+'».');
+    if(!get('rental_point'))add(where+': пустая точка выдачи.');
+    if(!get('activity'))add(where+': пустой вид инвентаря.');
+    if(!get('channel'))add(where+': пустой канал продажи.');
+
+    var q=get('quantity');
+    if(!/^\d+$/.test(q)||Number(q)<1)add(where+': quantity = «'+q+'» — ожидалось целое положительное число.');
+    if(amount===null)add(where+': amount = «'+get('amount')+'» — ожидалось целое неотрицательное число.');
+    if(refund===null)add(where+': refund_amount = «'+get('refund_amount')+'» — ожидалось целое неотрицательное число.');
+
+    if(amount!==null&&refund!==null){
+      if(refund>amount)add(where+': возврат '+fmtNum(refund)+' больше оплаты '+fmtNum(amount)+'.');
+      else if(STATUS_LABELS[status]){
+        if(status==='paid'&&!(amount>0&&refund===0))
+          add(where+': статус «Оплачено» требует сумму больше нуля и возврат ноль (сейчас '+fmtNum(amount)+' / '+fmtNum(refund)+').');
+        else if(status==='partially_refunded'&&!(refund>0&&refund<amount))
+          add(where+': статус «Частичный возврат» требует возврат в пределах от 1 до суммы оплаты (сейчас '+fmtNum(amount)+' / '+fmtNum(refund)+').');
+        else if(status==='refunded'&&!(amount>0&&refund===amount))
+          add(where+': статус «Полный возврат» требует вернуть всю положительную сумму (сейчас '+fmtNum(amount)+' / '+fmtNum(refund)+').');
+        else if((status==='cancelled'||status==='pending')&&!(amount===0&&refund===0))
+          add(where+': статус «'+label(STATUS_LABELS,status)+'» не допускает денег (сейчас '+fmtNum(amount)+' / '+fmtNum(refund)+').');
+      }
+    }
+
+    rows.push({id:id,date:date,rental_point:get('rental_point'),activity:get('activity'),
+      channel:get('channel'),status:status,comment:get('comment'),
+      quantity:toInt(q)===null?0:Number(q),
+      amount:amount===null?0:amount,refund:refund===null?0:refund});
+  }
+
+  if(rows.length===0&&total===0)add('В файле нет ни одной строки данных (только заголовок).');
+  return{errors:shown,totalErrors:total,rows:rows};
+}
+
+/* ── Фильтрация: один набор записей для всего экрана ───────────────── */
+
+function getFiltered(){
+  if(!state)return[];
+  return state.rows.filter(function(r){
+    if(filters.from&&r.date<filters.from)return false;
+    if(filters.to&&r.date>filters.to)return false;
+    if(filters.points.size&&r.rental_point&&!filters.points.has(r.rental_point))return false;
+    if(filters.acts.size&&r.activity&&!filters.acts.has(r.activity))return false;
+    if(filters.statuses.size&&r.status&&!filters.statuses.has(r.status))return false;
+    return true;
+  });
+}
+
+/* ── Мультиселект ──────────────────────────────────────────────────── */
+
+function createMulti(container,placeholderAll,selected,onChange){
+  var btn=container.querySelector('.ms-btn');
+  var panel=container.querySelector('.ms-panel');
+  var labelEl=container.querySelector('.ms-label');
+  var values=[];
+
+  function renderPanel(){
+    panel.innerHTML=values.map(function(v){
+      return '<label class="ms-opt"><input type="checkbox" value="'+escapeHtml(v.value)+'"'
+        +(selected.has(v.value)?' checked':'')+'>'
+        +'<span>'+escapeHtml(v.label)+'</span>'
+        +'<span class="ms-count">'+fmtNum(v.count)+'</span></label>';
+    }).join('');
+  }
+  function renderLabel(){
+    if(selected.size===0)labelEl.textContent=placeholderAll;
+    else if(selected.size===1){
+      var v=values.find(function(x){return x.value===selected.values().next().value;});
+      labelEl.textContent=v?v.label:'Выбрано: 1';
+    }else labelEl.textContent='Выбрано: '+selected.size;
+  }
+  btn.addEventListener('click',function(e){
+    e.stopPropagation();
+    var willOpen=panel.hidden;
+    closeAllPanels();
+    if(willOpen&&state)panel.hidden=false;
+  });
+  panel.addEventListener('change',function(e){
+    var t=e.target;
+    if(t&&t.type==='checkbox'){
+      if(t.checked)selected.add(t.value);else selected.delete(t.value);
+      renderLabel();onChange();
+    }
+  });
+  return{
+    setValues:function(vals){values=vals;selected.clear();renderPanel();renderLabel();},
+    clear:function(){selected.clear();renderPanel();renderLabel();},
+    refreshLabel:renderLabel
+  };
+}
+
+var multiPoints,multiActs,multiStatus;
+function closeAllPanels(){
+  document.querySelectorAll('.ms-panel').forEach(function(p){p.hidden=true;});
+}
+
+/* ── Построение вариантов фильтров из файла ────────────────────────── */
+
+function buildFilterOptions(){
+  function counts(field,order,labels){
+    var m={},out=[];
+    state.rows.forEach(function(r){var v=r[field];if(v)m[v]=(m[v]||0)+1;});
+    order.forEach(function(v){if(m[v]){out.push({value:v,label:label(labels,v),count:m[v]});delete m[v];}});
+    Object.keys(m).sort().forEach(function(v){out.push({value:v,label:v,count:m[v]});});
+    return out;
+  }
+  multiPoints.setValues(counts('rental_point',Object.keys(POINT_LABELS),POINT_LABELS));
+  multiActs.setValues(counts('activity',ACT_ORDER,ACT_LABELS));
+  multiStatus.setValues(counts('status',STATUS_ORDER,STATUS_LABELS));
+}
+
+/* ── Загрузка файла ────────────────────────────────────────────────── */
+
+function showLoadState(mode){
+  byId('loadIdle').hidden=mode!=='idle';
+  byId('loadOk').hidden=mode!=='ok';
+  byId('loadErr').hidden=mode!=='err';
+}
+
+function showError(list,total){
+  byId('errList').innerHTML=list.map(function(m){return '<li>'+escapeHtml(m)+'</li>';}).join('');
+  var more=byId('errMore');
+  if(total>list.length){more.hidden=false;more.textContent='… и ещё '+fmtNum(total-list.length)+' '+plural(total-list.length,'причина','причины','причин')+' — исправьте показанные и загрузите файл снова.';}
+  else more.hidden=true;
+  showLoadState('err');
+  clearData();
+}
+
+function clearFilterSets(){
+  filters.from='';filters.to='';
+  filters.points.clear();filters.acts.clear();filters.statuses.clear();
+}
+
+function clearData(){
+  state=null;
+  clearFilterSets();
+  byId('dateFrom').value='';byId('dateTo').value='';
+  byId('dateFrom').removeAttribute('min');byId('dateFrom').removeAttribute('max');
+  byId('dateTo').removeAttribute('min');byId('dateTo').removeAttribute('max');
+  if(multiPoints){multiPoints.setValues([]);}
+  if(multiActs){multiActs.setValues([]);}
+  if(multiStatus){multiStatus.setValues([]);}
+  byId('filtersFs').disabled=true;
+  pageState.page=1;
+  renderCounter();
+  renderAll();
+}
+
+function handleFile(file){
+  if(!file)return;
+  file.text().then(function(text){
+    var res=validateAndParse(text);
+    if(res.errors.length){showError(res.errors,res.totalErrors);return;}
+    var dates=res.rows.map(function(r){return r.date;}).filter(isValidISODate).sort();
+    state={name:file.name,rows:res.rows,
+      minDate:dates.length?dates[0]:null,
+      maxDate:dates.length?dates[dates.length-1]:null};
+    /* свежие фильтры и границы периода из файла */
+    clearFilterSets();
+    byId('dateFrom').value='';byId('dateTo').value='';
+    if(state.minDate){
+      byId('dateFrom').min=state.minDate;byId('dateFrom').max=state.maxDate;
+      byId('dateTo').min=state.minDate;byId('dateTo').max=state.maxDate;
+    }
+    byId('filtersFs').disabled=false;
+    buildFilterOptions();
+    byId('okTitle').textContent='Файл загружен: '+file.name;
+    byId('okMeta').textContent=fmtNum(state.rows.length)+' '+plural(state.rows.length,'строка','строки','строк')
+      +' данных'+(state.minDate?' · доступный период: '+fmtDateRu(state.minDate)+' — '+fmtDateRu(state.maxDate):'');
+    showLoadState('ok');
+    pageState.page=1;
+    renderCounter();
+    renderAll();
+  }).catch(function(e){
+    showError(['Не удалось прочитать файл: '+(e&&e.message?e.message:'неизвестная ошибка')+'.'],1);
+  });
+}
+
+/* ── Рендер: счётчик отбора ────────────────────────────────────────── */
+
+function renderCounter(){
+  if(!state){byId('filterCount').textContent='В отборе: —';byId('filterCountSub').textContent='';return;}
+  var n=getFiltered().length;
+  byId('filterCount').textContent='В отборе: '+fmtNum(n)+' '+plural(n,'строка','строки','строк');
+  byId('filterCountSub').textContent='из '+fmtNum(state.rows.length)+' в файле';
+}
+
+/* ── Рендер: показатели ────────────────────────────────────────────── */
+
+function renderKpis(rows){
+  var grid=byId('kpiGrid'),ph=byId('phKpi'),banner=byId('emptyBanner');
+  if(!state){grid.hidden=true;ph.hidden=false;banner.hidden=true;return;}
+  ph.hidden=true;grid.hidden=false;
+  var total=rows.length;
+  var paid=0,gross=0,ref=0;
+  rows.forEach(function(r){gross+=r.amount;ref+=r.refund;if(r.amount-r.refund>0)paid++;});
+  byId('kpiTotal').textContent=fmtNum(total);
+  byId('kpiPaid').textContent=fmtNum(paid);
+  byId('kpiNet').textContent=fmtRub(gross-ref);
+  byId('kpiNetSub').textContent='получено '+fmtRub(gross)+' − возвращено '+fmtRub(ref);
+  byId('kpiRefund').textContent=fmtRub(ref);
+  banner.hidden=total!==0;
+}
+
+/* ── Рендер: график по дням (SVG, точные суммы) ────────────────────── */
+
+function renderChart(rows){
+  var el=byId('chart');
+  if(!state){el.innerHTML=preloadHint('Загрузите CSV-файл, чтобы построить график.');return;}
+  if(rows.length===0){el.innerHTML=preloadHint('Нет данных для графика — измените фильтры.');return;}
+
+  var byDate={};
+  rows.forEach(function(r){var net=r.amount-r.refund;byDate[r.date]=(byDate[r.date]||0)+net;});
+  var dates=Object.keys(byDate).sort();
+  var nets=dates.map(function(d){return byDate[d];});
+
+  var W=Math.max(dates.length*42+72,340),H=310;
+  var padL=62,padR=18,padT=58,padB=68;
+  var innerW=W-padL-padR,innerH=H-padT-padB;
+  var max=niceMax(Math.max.apply(null,nets.concat([0])));
+  var step=innerW/dates.length;
+  var barW=Math.min(step*0.66,56);
+
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="Чистая выручка по дням">';
+  for(var g=0;g<=4;g++){
+    var v=max*g/4,y=padT+innerH*(1-g/4);
+    s+='<line class="grid-line" x1="'+padL+'" y1="'+y.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+y.toFixed(1)+'"/>';
+    s+='<text class="axis-label" x="'+(padL-8)+'" y="'+(y+4).toFixed(1)+'" text-anchor="end">'+fmtShort(v)+'</text>';
+  }
+  dates.forEach(function(d,i){
+    var val=nets[i];
+    var h=max>0?innerH*val/max:0;
+    var x=padL+i*step+(step-barW)/2;
+    var y=padT+innerH-h;
+    var cx=(x+barW/2+4).toFixed(1),cy=(y-7).toFixed(1);
+    var lx=(x+barW/2).toFixed(1),ly=(padT+innerH+26).toFixed(1);
+    s+='<g><rect class="bar'+(val===0?' zero':'')+'" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)
+      +'" width="'+barW.toFixed(1)+'" height="'+Math.max(h,val>0?2:0).toFixed(1)
+      +'" rx="4"><title>'+escapeHtml(fmtDateRu(d))+' — чистая выручка '+fmtRub(val)+'</title></rect></g>';
+    s+='<text class="bar-label" x="'+cx+'" y="'+cy+'" text-anchor="start" transform="rotate(-90 '+cx+' '+cy+')">'+fmtNum(val)+'</text>';
+    s+='<text class="axis-label" x="'+lx+'" y="'+ly+'" text-anchor="end" transform="rotate(-45 '+lx+' '+ly+')">'+fmtDateShort(d)+'</text>';
+  });
+  s+='<line class="grid-line" x1="'+padL+'" y1="'+(padT+innerH)+'" x2="'+(W-padR)+'" y2="'+(padT+innerH)+'"/>';
+  s+='</svg>';
+  el.innerHTML=s;
+}
+
+/* ── Рендер: разбивка по инвентарю ─────────────────────────────────── */
+
+function renderInventory(rows){
+  var el=byId('inventory');
+  if(!state){el.innerHTML=preloadHint('Загрузите CSV-файл, чтобы увидеть разбивку.');return;}
+  if(rows.length===0){el.innerHTML=preloadHint('Нет данных — измените фильтры.');return;}
+
+  var m={};
+  rows.forEach(function(r){
+    var k=r.activity;
+    if(!m[k])m[k]={paid:0,net:0};
+    if(r.amount-r.refund>0)m[k].paid++;
+    m[k].net+=r.amount-r.refund;
+  });
+  var entries=Object.keys(m).map(function(k){return{k:k,paid:m[k].paid,net:m[k].net};});
+  entries.sort(function(a,b){return b.net-a.net||ACT_ORDER.indexOf(a.k)-ACT_ORDER.indexOf(b.k);});
+  var maxNet=Math.max.apply(null,entries.map(function(e){return e.net;}).concat([0]));
+
+  var html='<div class="inv-table"><div class="inv-head"><span>Инвентарь</span><span>Доля в чистой выручке</span><span class="inv-count">Брони с оплатой</span><span class="inv-net">Чистая выручка</span></div>';
+  entries.forEach(function(e){
+    var w=maxNet>0?Math.round(e.net/maxNet*100):0;
+    html+='<div class="inv-row">'
+      +'<span class="inv-name">'+escapeHtml(label(ACT_LABELS,e.k))+'</span>'
+      +'<div class="inv-bar-track"><div class="inv-bar" style="width:'+w+'%"></div></div>'
+      +'<span class="inv-count">'+fmtNum(e.paid)+'</span>'
+      +'<span class="inv-net">'+fmtRub(e.net)+'</span>'
+      +'</div>';
+  });
+  html+='</div>';
+  el.innerHTML=html;
+}
+
+/* ── Рендер: таблица с пагинацией ──────────────────────────────────── */
+
+function renderTable(rows){
+  var area=byId('tableArea'),pager=byId('pager'),meta=byId('tableMeta');
+  if(!state){area.innerHTML=preloadHint('Загрузите CSV-файл, чтобы увидеть бронирования.');pager.hidden=true;meta.textContent='исходный порядок файла';return;}
+  var total=rows.length;
+  if(total===0){area.innerHTML=preloadHint('Ничего не найдено — попробуйте изменить фильтры.');pager.hidden=true;meta.textContent='исходный порядок файла';return;}
+
+  var pages=Math.max(1,Math.ceil(total/pageState.size));
+  if(pageState.page>pages)pageState.page=pages;
+  if(pageState.page<1)pageState.page=1;
+  var start=(pageState.page-1)*pageState.size;
+  var slice=rows.slice(start,start+pageState.size);
+
+  var html='<div class="table-wrap"><table><thead><tr>'
+    +'<th class="num">№</th><th>ID</th><th>Дата</th><th>Точка</th><th>Инвентарь</th><th>Канал</th><th>Статус</th>'
+    +'<th class="num">Кол-во</th><th class="num">Оплата, ₽</th><th class="num">Возврат, ₽</th><th class="num">Чистая, ₽</th><th>Комментарий</th>'
+    +'</tr></thead><tbody>';
+  slice.forEach(function(r,i){
+    var net=r.amount-r.refund;
+    html+='<tr>'
+      +'<td class="num muted">'+fmtNum(start+i+1)+'</td>'
+      +'<td class="mono">'+escapeHtml(r.id)+'</td>'
+      +'<td class="nowrap">'+fmtDateRu(r.date)+'</td>'
+      +'<td>'+escapeHtml(label(POINT_LABELS,r.rental_point))+'</td>'
+      +'<td>'+escapeHtml(label(ACT_LABELS,r.activity))+'</td>'
+      +'<td>'+escapeHtml(label(CHANNEL_LABELS,r.channel))+'</td>'
+      +'<td><span class="badge st-'+escapeHtml(r.status)+'">'+escapeHtml(label(STATUS_LABELS,r.status))+'</span></td>'
+      +'<td class="num">'+fmtNum(r.quantity)+'</td>'
+      +'<td class="num">'+fmtNum(r.amount)+'</td>'
+      +'<td class="num'+(r.refund?'':' muted')+'">'+fmtNum(r.refund)+'</td>'
+      +'<td class="num strong">'+fmtNum(net)+'</td>'
+      +'<td class="comment" title="'+escapeHtml(r.comment)+'">'+(r.comment?escapeHtml(r.comment):'<span class="muted">—</span>')+'</td>'
+      +'</tr>';
+  });
+  html+='</tbody></table></div>';
+  area.innerHTML=html;
+
+  pager.hidden=false;
+  byId('pgInfo').textContent='Страница '+pageState.page+' из '+pages;
+  byId('pgPrev').disabled=pageState.page<=1;
+  byId('pgNext').disabled=pageState.page>=pages;
+  meta.textContent='показаны '+fmtNum(start+1)+'–'+fmtNum(start+slice.length)+' из '+fmtNum(total)+' · исходный порядок файла';
+}
+
+/* ── Экспорт CSV по текущему отбору ────────────────────────────────── */
+
+function csvEscape(v){
+  var s=String(v);
+  if(/[",\r\n]/.test(s))s='"'+s.replace(/"/g,'""')+'"';
+  return s;
+}
+function csvLine(cols){return cols.map(csvEscape).join(',');}
+var EXPORT_HEADER=REQUIRED.join(',');
+
+function rowToLine(r){
+  return csvLine([r.id,r.date,r.rental_point,r.activity,r.channel,r.status,
+    r.quantity,r.amount,r.refund,r.comment]);
+}
+
+function summarizeGroup(rows){
+  var s={total:rows.length,paid:0,gross:0,refund:0};
+  rows.forEach(function(r){s.gross+=r.amount;s.refund+=r.refund;if(r.amount-r.refund>0)s.paid++;});
+  s.net=s.gross-s.refund;
+  return s;
+}
+
+function buildBookingsLines(rows){
+  var lines=[EXPORT_HEADER];
+  rows.forEach(function(r){lines.push(rowToLine(r));});
+  return lines;
+}
+
+function buildRefundsLines(rows){
+  var lines=[EXPORT_HEADER];
+  rows.forEach(function(r){if(r.refund>0)lines.push(rowToLine(r));});
+  return lines;
+}
+
+function buildDailyLines(rows){
+  var by={};
+  rows.forEach(function(r){(by[r.date]=by[r.date]||[]).push(r);});
+  var lines=['date,bookings_total,paid_bookings,gross_amount,refund_amount,net_amount'];
+  Object.keys(by).sort().forEach(function(d){
+    var s=summarizeGroup(by[d]);
+    lines.push(csvLine([d,s.total,s.paid,s.gross,s.refund,s.net]));
+  });
+  return lines;
+}
+
+function buildPointActivityLines(rows){
+  var by={};
+  rows.forEach(function(r){
+    var k=r.rental_point+'|'+r.activity;
+    (by[k]=by[k]||{rental_point:r.rental_point,activity:r.activity,rows:[]}).rows.push(r);
+  });
+  var keys=Object.keys(by).sort(function(a,b){
+    return by[a].rental_point.localeCompare(by[b].rental_point)
+      ||by[a].activity.localeCompare(by[b].activity);
+  });
+  var lines=['rental_point,activity,bookings_total,paid_bookings,gross_amount,refund_amount,net_amount'];
+  keys.forEach(function(k){
+    var g=by[k],s=summarizeGroup(g.rows);
+    lines.push(csvLine([g.rental_point,g.activity,s.total,s.paid,s.gross,s.refund,s.net]));
+  });
+  return lines;
+}
+
+function downloadCsv(filename,lines){
+  var text='\uFEFF'+lines.join('\r\n')+'\r\n';
+  var blob=new Blob([text],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},5000);
+}
+
+function renderDownloadState(){
+  var on=!!state;
+  byId('downloadFs').disabled=!on;
+  byId('dlHint').hidden=on;
+}
+
+/* ── Общий пересчёт ────────────────────────────────────────────────── */
+
+function renderAll(){
+  var rows=getFiltered();
+  renderKpis(rows);
+  renderChart(rows);
+  renderInventory(rows);
+  renderTable(rows);
+  renderDownloadState();
+}
+function onFiltersChanged(){
+  if(!state)return;
+  pageState.page=1;
+  renderCounter();
+  renderAll();
+}
+
+/* ── Инициализация ─────────────────────────────────────────────────── */
+
+function resetFilters(){
+  clearFilterSets();
+  byId('dateFrom').value='';byId('dateTo').value='';
+  if(multiPoints)multiPoints.clear();
+  if(multiActs)multiActs.clear();
+  if(multiStatus)multiStatus.clear();
+  onFiltersChanged();
+}
+
+function init(){
+  var fileInput=byId('fileInput');
+  ['btnPick1','btnPick2','btnPick3'].forEach(function(id){
+    byId(id).addEventListener('click',function(){fileInput.click();});
+  });
+  fileInput.addEventListener('change',function(){handleFile(fileInput.files[0]);fileInput.value='';});
+
+  /* перетаскивание файла на панель загрузки */
+  var loadCard=byId('loadCard');
+  loadCard.addEventListener('dragover',function(e){e.preventDefault();loadCard.classList.add('dragover');});
+  loadCard.addEventListener('dragleave',function(){loadCard.classList.remove('dragover');});
+  loadCard.addEventListener('drop',function(e){
+    e.preventDefault();loadCard.classList.remove('dragover');
+    if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0]);
+  });
+
+  multiPoints=createMulti(byId('msPoints'),'Все точки',filters.points,onFiltersChanged);
+  multiActs=createMulti(byId('msActs'),'Все виды',filters.acts,onFiltersChanged);
+  multiStatus=createMulti(byId('msStatus'),'Все статусы',filters.statuses,onFiltersChanged);
+
+  document.addEventListener('click',function(e){
+    if(!e.target.closest||!e.target.closest('.ms'))closeAllPanels();
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeAllPanels();});
+
+  byId('dateFrom').addEventListener('change',function(){filters.from=this.value;onFiltersChanged();});
+  byId('dateTo').addEventListener('change',function(){filters.to=this.value;onFiltersChanged();});
+  byId('btnReset').addEventListener('click',resetFilters);
+
+  byId('pgPrev').addEventListener('click',function(){pageState.page--;renderTable(getFiltered());});
+  byId('pgNext').addEventListener('click',function(){pageState.page++;renderTable(getFiltered());});
+  byId('pageSize').addEventListener('change',function(){pageState.size=Number(this.value);pageState.page=1;renderTable(getFiltered());});
+
+  byId('dlBookings').addEventListener('click',function(){downloadCsv('bookings-selection.csv',buildBookingsLines(getFiltered()));});
+  byId('dlDaily').addEventListener('click',function(){downloadCsv('revenue-by-day.csv',buildDailyLines(getFiltered()));});
+  byId('dlPoint').addEventListener('click',function(){downloadCsv('revenue-by-point-and-activity.csv',buildPointActivityLines(getFiltered()));});
+  byId('dlRefunds').addEventListener('click',function(){downloadCsv('refunds.csv',buildRefundsLines(getFiltered()));});
+
+  renderCounter();
+  renderAll();
+}
+
+init();
+})();
+</script>
+</body>
+</html>

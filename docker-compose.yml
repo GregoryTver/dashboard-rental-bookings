@@ -1,0 +1,9 @@
+# Запуск:  docker compose up -d --build   → панель на http://localhost:8098
+# Остановка: docker compose down
+services:
+  web:
+    build: .
+    container_name: dashboard-rental-bookings
+    ports:
+      - "8098:80"
+    restart: unless-stopped
