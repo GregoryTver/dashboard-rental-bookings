@@ -14,7 +14,11 @@
 
 ![Панель с данными: цифры, график, разбивка, таблица](screenshots/02-loaded.png)
 
-![Фильтры: первая неделя ноября, Ледовый центр — 63 брони](screenshots/03-filtered.png)
+![Фильтры: 1–7 ноября + Ледовый центр — 63 брони, выручка 72 380 ₽](screenshots/03-filtered.png)
+
+![Только лыжи: 251 бронь за ноябрь](screenshots/04-filtered-skis.png)
+
+![Только «Ожидает оплаты»: 21 бронь](screenshots/05-filtered-status.png)
 
 ![Неверный файл: предыдущие результаты скрыты](screenshots/04-invalid.png)
 
